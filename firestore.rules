@@ -1,0 +1,247 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['ANIME', 'DONGHUA'];
+    }
+
+    // 3. Entity Validators
+    function isValidUserProfile(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.level is int && data.level >= 1 && data.level <= 999 &&
+             data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 40 &&
+             data.episodesWatchedCount is int && data.episodesWatchedCount >= 0 && data.episodesWatchedCount <= 100000 &&
+             data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 100000 &&
+             data.commentsCount is int && data.commentsCount >= 0 && data.commentsCount <= 100000 &&
+             data.subscriptionsCount is int && data.subscriptionsCount >= 0 && data.subscriptionsCount <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLikeRecord(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.seriesId is string && isValidId(data.seriesId) &&
+             data.seriesTitle is string && data.seriesTitle.size() >= 1 && data.seriesTitle.size() <= 120 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSubscription(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.seriesId is string && isValidId(data.seriesId) &&
+             data.seriesTitle is string && data.seriesTitle.size() >= 1 && data.seriesTitle.size() <= 120 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.totalEpisodes is int && data.totalEpisodes >= 1 && data.totalEpisodes <= 5000 &&
+             data.notifyNewEpisode is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWatchHistory(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.seriesId is string && isValidId(data.seriesId) &&
+             data.episodeId is string && isValidId(data.episodeId) &&
+             data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 5000 &&
+             data.seriesTitle is string && data.seriesTitle.size() >= 1 && data.seriesTitle.size() <= 120 &&
+             data.episodeTitle is string && data.episodeTitle.size() >= 1 && data.episodeTitle.size() <= 120 &&
+             data.positionMs is int && data.positionMs >= 0 && data.positionMs <= 86400000 &&
+             data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 86400000 &&
+             data.completed is bool &&
+             data.xpAwarded is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidComment(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.seriesId is string && isValidId(data.seriesId) &&
+             (!('episodeNumber' in data) || (data.episodeNumber is int && data.episodeNumber >= 0 && data.episodeNumber <= 5000)) &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.authorLevel is int && data.authorLevel >= 1 && data.authorLevel <= 999 &&
+             data.authorRank is string && data.authorRank.size() >= 1 && data.authorRank.size() <= 40 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 4. User Profile & User-Scoped Collections
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'xp', 'level', 'rankTitle',
+                         'episodesWatchedCount', 'likesCount', 'commentsCount',
+                         'subscriptionsCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarUrl', 'xp', 'level', 'rankTitle',
+                         'episodesWatchedCount', 'likesCount', 'commentsCount',
+                         'subscriptionsCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarUrl', 'xp', 'level', 'rankTitle',
+                         'episodesWatchedCount', 'likesCount', 'commentsCount',
+                         'subscriptionsCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /likes/{seriesId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(seriesId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(seriesId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().seriesId == seriesId &&
+                         incoming().keys().hasAll(['userId', 'seriesId', 'seriesTitle', 'category', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'seriesId', 'seriesTitle', 'category', 'createdAt']) &&
+                         isValidLikeRecord(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(seriesId);
+      }
+
+      match /subscriptions/{seriesId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(seriesId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(seriesId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().seriesId == seriesId &&
+                         incoming().keys().hasAll([
+                           'userId', 'seriesId', 'seriesTitle', 'category',
+                           'totalEpisodes', 'notifyNewEpisode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'seriesId', 'seriesTitle', 'category',
+                           'totalEpisodes', 'notifyNewEpisode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSubscription(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(seriesId) &&
+                         isValidSubscription(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().seriesId == existing().seriesId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'notifyNewEpisode', 'totalEpisodes', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(seriesId);
+      }
+
+      match /watchHistory/{episodeKey} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(episodeKey);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(episodeKey) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'seriesId', 'episodeId', 'episodeNumber',
+                           'seriesTitle', 'episodeTitle', 'positionMs', 'durationMs',
+                           'completed', 'xpAwarded', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'seriesId', 'episodeId', 'episodeNumber',
+                           'seriesTitle', 'episodeTitle', 'positionMs', 'durationMs',
+                           'completed', 'xpAwarded', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidWatchHistory(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(episodeKey) &&
+                         isValidWatchHistory(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().seriesId == existing().seriesId &&
+                         incoming().episodeId == existing().episodeId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'positionMs', 'durationMs', 'completed', 'xpAwarded', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(episodeKey);
+      }
+    }
+
+    // 5. Series Community Comments
+    match /series/{seriesId}/comments/{commentId} {
+      allow get: if isSignedIn() && isValidId(seriesId) && isValidId(commentId);
+      allow list: if isSignedIn() && existing().seriesId == seriesId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(seriesId) &&
+                       isValidId(commentId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().seriesId == seriesId &&
+                       incoming().keys().hasAll([
+                         'userId', 'seriesId', 'authorName', 'authorLevel',
+                         'authorRank', 'text', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'seriesId', 'episodeNumber', 'authorName',
+                         'authorLevel', 'authorRank', 'text', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidComment(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(seriesId) &&
+                       isValidId(commentId) &&
+                       isValidComment(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().seriesId == existing().seriesId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'text', 'authorLevel', 'authorRank', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(seriesId) &&
+                       isValidId(commentId) &&
+                       existing().userId == request.auth.uid;
+    }
+  }
+}

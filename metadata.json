@@ -1,0 +1,6 @@
+{
+  "name": "KuroStream",
+  "description": "Aplikasi nonton anime dan donghua lengkap dengan fitur download offline, like, subscribe, komentar, dan sistem leveling XP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

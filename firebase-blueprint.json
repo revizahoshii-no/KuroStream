@@ -1,0 +1,304 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's profile and leveling/XP progression stats.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Optional profile avatar URL."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total experience points earned."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Current user level derived from XP."
+        },
+        "rankTitle": {
+          "type": "string",
+          "description": "Current cultivation/anime rank title."
+        },
+        "episodesWatchedCount": {
+          "type": "integer",
+          "description": "Total episodes completed."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Total series liked."
+        },
+        "commentsCount": {
+          "type": "integer",
+          "description": "Total comments posted."
+        },
+        "subscriptionsCount": {
+          "type": "integer",
+          "description": "Total series subscribed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "xp",
+        "level",
+        "rankTitle",
+        "episodesWatchedCount",
+        "likesCount",
+        "commentsCount",
+        "subscriptionsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LikeRecord": {
+      "title": "LikeRecord",
+      "description": "Tracks a user's liked anime or donghua series.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "seriesId": {
+          "type": "string",
+          "description": "Catalog series identifier."
+        },
+        "seriesTitle": {
+          "type": "string",
+          "description": "Title of the liked series."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ANIME", "DONGHUA"],
+          "description": "Series category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "seriesId", "seriesTitle", "category", "createdAt"]
+    },
+    "SubscriptionRecord": {
+      "title": "SubscriptionRecord",
+      "description": "Tracks a user's subscribed anime or donghua series.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "seriesId": {
+          "type": "string",
+          "description": "Catalog series identifier."
+        },
+        "seriesTitle": {
+          "type": "string",
+          "description": "Title of the subscribed series."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ANIME", "DONGHUA"],
+          "description": "Series category."
+        },
+        "totalEpisodes": {
+          "type": "integer",
+          "description": "Episode count snapshot."
+        },
+        "notifyNewEpisode": {
+          "type": "boolean",
+          "description": "Whether new episode alerts are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "seriesId",
+        "seriesTitle",
+        "category",
+        "totalEpisodes",
+        "notifyNewEpisode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchHistoryRecord": {
+      "title": "WatchHistoryRecord",
+      "description": "Tracks playback position, completion, and XP reward claim per episode.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "seriesId": {
+          "type": "string",
+          "description": "Series identifier."
+        },
+        "episodeId": {
+          "type": "string",
+          "description": "Episode identifier."
+        },
+        "episodeNumber": {
+          "type": "integer",
+          "description": "Episode sequence number."
+        },
+        "seriesTitle": {
+          "type": "string",
+          "description": "Series title."
+        },
+        "episodeTitle": {
+          "type": "string",
+          "description": "Episode title."
+        },
+        "positionMs": {
+          "type": "integer",
+          "description": "Last watched playback position in milliseconds."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Total episode duration in milliseconds."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the episode has been completed."
+        },
+        "xpAwarded": {
+          "type": "boolean",
+          "description": "Whether XP has been granted for watching this episode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "seriesId",
+        "episodeId",
+        "episodeNumber",
+        "seriesTitle",
+        "episodeTitle",
+        "positionMs",
+        "durationMs",
+        "completed",
+        "xpAwarded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SeriesComment": {
+      "title": "SeriesComment",
+      "description": "Community comment posted on an anime or donghua series.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Author Firebase Auth UID."
+        },
+        "seriesId": {
+          "type": "string",
+          "description": "Target series identifier."
+        },
+        "episodeNumber": {
+          "type": "integer",
+          "description": "Optional episode number reference."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name."
+        },
+        "authorLevel": {
+          "type": "integer",
+          "description": "Author level at time of posting."
+        },
+        "authorRank": {
+          "type": "string",
+          "description": "Author rank title at time of posting."
+        },
+        "text": {
+          "type": "string",
+          "description": "Comment body text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "seriesId",
+        "authorName",
+        "authorLevel",
+        "authorRank",
+        "text",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile and leveling progression stats."
+    },
+    "/users/{userId}/likes/{seriesId}": {
+      "schema": { "$ref": "#/entities/LikeRecord" },
+      "description": "User's liked anime and donghua series."
+    },
+    "/users/{userId}/subscriptions/{seriesId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRecord" },
+      "description": "User's subscribed anime and donghua series."
+    },
+    "/users/{userId}/watchHistory/{episodeKey}": {
+      "schema": { "$ref": "#/entities/WatchHistoryRecord" },
+      "description": "User's watch history, resume positions, and XP claims."
+    },
+    "/series/{seriesId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/SeriesComment" },
+      "description": "Community comments scoped per series."
+    }
+  }
+}

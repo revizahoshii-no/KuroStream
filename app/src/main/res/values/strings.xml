@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">KuroStream</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_explore">Jelajah</string>
+    <string name="nav_library">Koleksi</string>
+    <string name="nav_downloads">Unduhan</string>
+    <string name="nav_profile">Profil</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="sign_out">Keluar Akun</string>
+    <string name="watch_now">Tonton Sekarang</string>
+    <string name="play_offline">Putar Offline</string>
+    <string name="download_episode">Unduh Episode</string>
+    <string name="subscribe">Subscribe</string>
+    <string name="subscribed">Subscribed</string>
+    <string name="like">Suka</string>
+    <string name="liked">Disukai</string>
+    <string name="comments_title">Komentar Komunitas</string>
+    <string name="comment_hint">Tulis komentar seru tentang episode ini...</string>
+    <string name="send_comment">Kirim</string>
+</resources>
